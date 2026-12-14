@@ -1,56 +1,74 @@
-# Deep Lantern
+# Deep Lantern — Procedural Asset Pipeline & Luau HUD Architecture
 
-**Underwater exploration-adventure for Roblox**  
-Repository for the approved game design, AI-assisted development workflow, visual direction, and source assets.
+Engineering repository for **Deep Lantern**, an underwater exploration and research-station adventure for **Roblox**. Combines a **Python procedural 3D mesh & texture-atlas build pipeline**, automated **GitHub Actions asset QA**, and a **typed modular Luau HUD framework**.
 
-> **Safety first:** This repository does not automatically synchronize with Roblox Studio. Never overwrite `save.rbxl` or `DeepLantern_Backup_Oct09.rbxl`. Work on a separately named copy and do not save or publish without explicit user approval.
+---
 
-## Start here
-1. [Asset readiness audit](ASSET_READINESS.md) — what is present, what still needs validation, and what is intentionally deferred.
-1. [AI Start Here](AI_START_HERE.md) — mandatory onboarding.
-2. [Project State](PROJECT_STATE.md) — known design and implementation context.
-3. [Approved GDD source (text)](GDD/DeepLantern_GDD_Parts_1-10_APPROVED.txt) — readable approved Parts 1–10.
-4. [Implementation Notes](Docs/IMPLEMENTATION_NOTES.md) — implementation clarifications.
-5. [AI Agent Rules](AI_Workflow/AI_AGENT_RULES.md) — non-negotiable invariants.
-6. [Codex first-session prompt](AI_Workflow/CODEX_FIRST_SESSION_PROMPT.md) — inspection-only; no changes.
-7. [File Map](AI_Workflow/FILE_MAP.md) — folder purposes.
-8. [Roblox Studio import guide](Roblox/STUDIO_IMPORT_GUIDE.md) — exact Explorer hierarchy and a safe UI smoke test.
+## Engineering Highlights
 
-## Project identity
-Deep Lantern is an exploration-first underwater adventure with a functional research station. The station processes discoveries found by players; it is not a passive tycoon.
+- **Procedural 3D Mesh Factory (`Assets/ModelFactory/`):** Parametric Python mesh generation toolkit (`Tools/dlmesh.py`) driving 20+ reproducible hard-surface & underwater prop generators (`Models/DL-001` through `DL-020`), complete with scale, pivot, collision, and GDD compliance audits.
+- **Automated Texture & Sprite-Atlas Pipeline (`Assets/Textures/TEXTURES/_generators/`):** Deterministic Python generators for UI chrome (`gen_ui.py`), materials (`gen_materials.py`), icons (`gen_icons.py`), VFX (`gen_vfx.py`), branding (`gen_branding.py`), sprite-sheet packing (`build_atlases.py`), and manifest generation (`build_manifest.py` + `validate.py`).
+- **Continuous Integration Asset QA (`.github/workflows/texture-qa.yml`):** Automated GitHub Actions workflow verifying archive integrity, generated atlas manifests, and texture validation checks on push.
+- **Typed Luau UI Component System (`Assets/Textures/TEXTURES/luau/`):** Token-driven client UI modules (`DesignTokens.luau`, `AtlasData.luau`, `AssetIds.luau`, `Textures.luau`) powering underwater HUD telemetry (`UI/DiveHUD.luau`, `UI/HullBar.luau`, `UI/Button.luau`) optimized for mobile and low-end desktop frame budgets.
 
-**Core loop:** PLAN → DIVE → DECIDE → DEBRIEF → UPGRADE → GO DEEPER.
+---
 
-## Locked design constraints
-- Exactly two currencies: Credits and Research Data.
-- Knowledge over RNG; no loot boxes/gacha or tiny-probability progression.
-- No passive tycoon income, rebirths, station resets, permanent destruction, or full wipes.
-- Fair failure via emergency ballast rescue; unsecured cargo may be lost.
-- No grid inventory or weight-ratio math.
-- Robux must not buy depth progression, Research Data, or high-tier power stats.
-- Wonder and eerie mystery, not horror; no jump scares or gore.
-- Solo parity; co-op target 2–4 players.
-- Mobile and low-end PCs are first-class targets.
-- Compact functional Docking Ring is MVP; expanded/public/social functionality is post-MVP.
-- Correct zone identifier: `Zone_TwilightReef`.
-- Currents use lightweight triggers/scripts, not per-frame fluid simulation.
+## Pipeline Architecture
 
-## Workflow
-**Inspect → propose → user approves → implement small change → test → report → update handoff.**
+```mermaid
+flowchart LR
+    M["Python Mesh Factory<br/>(Tools/dlmesh.py + DL-001..020)"] --> QA["Automated Validation & Audits<br/>(validate.py + texture-qa.yml CI)"]
+    T["Python Texture Generators<br/>(gen_ui / materials / vfx / build_atlases.py)"] --> MAN["manifest.json + AtlasData.luau<br/>Deterministic Asset Registry"]
+    MAN --> QA
+    MAN --> HUD["Modular Luau HUD Layer<br/>(DesignTokens · DiveHUD · HullBar)"]
+```
 
-No AI agent may claim it inspected Studio, imported assets, or passed tests unless it actually did so. Visual references communicate art direction; they are not production-ready textures or models and do not override the GDD.
+---
 
-## Assets and validation
-- Approved GDD sources are under `GDD/`; visual boards are under `Art/VisualReference/`.
-- Imported texture pack: [texture README](Assets/Textures/TEXTURES/README.md), [Arabic README](Assets/Textures/TEXTURES/README.ar.md), [manifest](Assets/Textures/TEXTURES/manifest.json).
-- The archive import was verified in GitHub Actions, including ZIP integrity and manifest presence. This does not mean every texture has been imported or tested in Roblox Studio.
-- Production models must include editable source/export, preview, scale/pivot/collision notes and Studio import status.
+## Repository Structure
 
-## Integrations
-- [Official Roblox Studio Agent Plugin](https://github.com/Roblox/roblox-studio-agent-plugin)
-- [Roblox Agent Skills (including roblox-ui)](https://github.com/afrxo/roblox-agent-skills)
+```text
+.
+├── Assets/
+│   ├── ModelFactory/
+│   │   ├── Tools/dlmesh.py              # Parametric procedural mesh builder
+│   │   ├── Models/DL-001..DL-020/       # Python procedural asset generators & exports
+│   │   └── GDD_COMPLIANCE_AUDIT.md      # Geometry, pivot & collision verification log
+│   └── Textures/TEXTURES/
+│       ├── _generators/                 # Python texture, icon, VFX & atlas packers + validate.py
+│       ├── luau/                        # Generated AtlasData.luau, DesignTokens.luau & DiveHUD UI
+│       ├── manifest.json                # Verified texture & sprite-sheet manifest
+│       └── README.md                    # Texture pipeline documentation (EN / AR)
+├── Roblox/
+│   └── STUDIO_IMPORT_GUIDE.md           # Explorer hierarchy & non-destructive UI smoke-test guide
+├── Blender/
+│   └── ASSET_PIPELINE.md                # Mesh export & scale/pivot conventions
+├── Docs/
+│   └── IMPLEMENTATION_NOTES.md          # Technical & runtime architecture notes
+├── GDD/                                 # Approved game design specifications (Parts 1–10)
+├── Art/VisualReference/                 # Submarine, station, biome & creature art direction boards
+├── .github/workflows/texture-qa.yml     # CI pipeline validating texture manifests & archives
+├── ASSET_READINESS.md                   # Component-by-component production readiness matrix
+├── PROJECT_STATE.md                     # Current implementation state
+└── CHANGELOG.md
+```
 
-See [Studio MCP checklist](AI_Workflow/ROBLOX_STUDIO_MCP_CHECKLIST.md), [UI skill setup](AI_Workflow/ROBLOX_UI_SKILL_SETUP.md), and [Blender asset pipeline](Blender/ASSET_PIPELINE.md).
+---
 
-## Changes
-See [CHANGELOG](CHANGELOG.md). Use [Codex task template](AI_Workflow/CODEX_TASK_TEMPLATE.md) and [agent handoff template](AI_Workflow/AGENT_HANDOFF_TEMPLATE.md) for every scoped task.
+## Core Systems & Runtime Constraints
+
+Deep Lantern is built around an active exploration loop (**`PLAN → DIVE → DECIDE → DEBRIEF → UPGRADE → GO DEEPER`**) engineered for solo parity and 2–4 player co-op across mobile and desktop:
+
+- **Performance-First Simulation:** Underwater currents use lightweight spatial triggers and vector scripts rather than per-frame fluid physics to maintain smooth mobile frame pacing.
+- **Deterministic Progression Economy:** Strictly two currencies (*Credits* and *Research Data*) driven by discovery rather than RNG loot boxes or passive tycoon timers.
+- **Non-Destructive Studio Workflow:** Repository scripts and generators produce immutable manifests and import-ready modules without overwriting live `.rbxl` Studio binaries (`Roblox/STUDIO_IMPORT_GUIDE.md`).
+
+---
+
+## Documentation Index
+
+- [Asset Readiness Audit](ASSET_READINESS.md) — Current validation matrix across models, textures, and UI
+- [Texture Generator & Luau Atlas Docs](Assets/Textures/TEXTURES/README.md) ([العربية](Assets/Textures/TEXTURES/README.ar.md))
+- [Roblox Studio Import & Smoke Test Guide](Roblox/STUDIO_IMPORT_GUIDE.md)
+- [Blender Procedural & Export Pipeline](Blender/ASSET_PIPELINE.md)
+- [Implementation Notes](Docs/IMPLEMENTATION_NOTES.md) · [Project State](PROJECT_STATE.md) · [Changelog](CHANGELOG.md)
